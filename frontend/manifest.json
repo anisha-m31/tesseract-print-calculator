@@ -1,0 +1,17 @@
+{
+  "name": "Tesseract Print Price Manager",
+  "short_name": "Print Manager",
+  "description": "Tesseract Solutions Print Price Manager",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1724",
+  "theme_color": "#0b1724",
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}
