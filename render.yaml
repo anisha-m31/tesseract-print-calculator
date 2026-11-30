@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: tesseract-print-manager-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: MONGODB_URI
+        sync: false          # you will paste this in Render dashboard
+      - key: DATABASE_NAME
+        value: tesseract_print_manager
+      - key: JWT_SECRET
+        sync: false          # you will paste this in Render dashboard
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false          # you will paste this in Render dashboard
+      - key: ALLOWED_ORIGINS
+        sync: false          # paste your Vercel URL here e.g. https://your-app.vercel.app

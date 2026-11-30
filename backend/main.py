@@ -1,9 +1,4 @@
-"""
-main.py
--------
-FastAPI application entry point.
-Registers all route modules and runs DB initialisation at startup.
-"""
+import os
 
 from contextlib import asynccontextmanager
 
@@ -34,17 +29,24 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — allow the local frontend to call the API
-# Update allowed_origins before deploying to production
+# CORS — allow both local dev and deployed Vercel frontend
+# Add your Vercel URL to the ALLOWED_ORIGINS env var (comma-separated) if needed
+_extra_origins = [
+    o.strip()
+    for o in os.environ.get("ALLOWED_ORIGINS", "").split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://127.0.0.1:5500",   # VS Code Live Server default
+        "http://127.0.0.1:5500",   # VS Code Live Server
         "http://localhost:5500",
         "http://127.0.0.1:3000",
         "http://localhost:3000",
         "http://localhost",
         "null",                    # file:// opened directly in browser
+        *_extra_origins,           # injected from environment (Vercel URL etc.)
     ],
     allow_credentials=True,
     allow_methods=["*"],
