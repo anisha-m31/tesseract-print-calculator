@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesseract Solutions — Print Price Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════
+       LOGIN PAGE
+  ═══════════════════════════════════════════════════════ -->
+  <div id="page-login" class="page active">
+    <div class="login-bg">
+      <div class="login-card">
+        <div class="login-logo">
+          <img src="assets/logo_green.png" alt="Tesseract Solutions" class="login-logo-img" />
+        </div>
+        <h2 class="login-title">Print Price Manager</h2>
+        <form id="login-form">
+          <div class="field-group">
+            <label for="login-username">USERNAME</label>
+            <input id="login-username" type="text" placeholder="Enter your username" autocomplete="username" required />
+          </div>
+          <div class="field-group">
+            <label for="login-password">PASSWORD</label>
+            <div class="input-wrapper">
+              <input id="login-password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+              <button type="button" class="eye-btn" id="toggle-login-pw" title="Show/hide password">👁</button>
+            </div>
+          </div>
+          <div id="login-error" class="error-msg hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+            <span id="login-btn-text">Login</span>
+            <span id="login-spinner" class="spinner hidden"></span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       ADMIN DASHBOARD
+  ═══════════════════════════════════════════════════════ -->
+  <div id="page-admin" class="page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <img src="assets/logo_green.png" alt="Tesseract Solutions" class="sidebar-logo-img" />
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-panel="admin-calculator">
+          <span class="nav-icon">⬡</span> Calculator
+        </button>
+        <button class="nav-item" data-panel="admin-members">
+          <span class="nav-icon">◈</span> Members
+        </button>
+        <button class="nav-item" data-panel="admin-history">
+          <span class="nav-icon">◷</span> All History
+        </button>
+        <button class="nav-item" data-panel="admin-pricing">
+          <span class="nav-icon">◆</span> Pricing Rates
+        </button>
+        <button class="nav-item" data-panel="admin-activity">
+          <span class="nav-icon">◉</span> Activity Logs
+        </button>
+        <button class="nav-item" data-panel="admin-settings">
+          <span class="nav-icon">⚙</span> Account Settings
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar">A</div>
+          <div>
+            <div id="admin-username-display" class="user-name">admin</div>
+            <div class="user-role">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="admin-logout">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+      <!-- Stats bar removed per user request -->
+
+      <!-- Panel: Calculator -->
+      <div id="admin-calculator" class="panel active">
+        <h2 class="panel-title"># PRICE CALCULATOR<span class="blink">_</span></h2>
+        <div class="calc-layout">
+          <div class="card calc-form-card">
+            <h3 class="card-h3"># THIS JOB</h3>
+            <div class="field-group">
+              <label>MATERIAL USED (GRAMS)</label>
+              <input id="admin-grams" type="number" placeholder="e.g. 100" min="0" step="0.1" />
+            </div>
+            <div class="field-group">
+              <label>HOURS OF PRINTING</label>
+              <input id="admin-hours" type="number" placeholder="e.g. 2" min="0" step="0.1" />
+            </div>
+            <div id="admin-calc-error" class="error-msg hidden"></div>
+            <button class="btn btn-primary btn-full" id="admin-calc-btn">CALCULATE</button>
+          </div>
+          <div class="card calc-result-card" id="admin-result-card">
+            <h3 class="card-h3"># COST BREAKDOWN</h3>
+            <div class="result-placeholder" id="admin-result-placeholder">
+              <div class="result-icon">⬡</div>
+              <p>Enter weight and duration, then calculate.</p>
+            </div>
+            <div id="admin-result-data" class="hidden">
+              <table class="breakdown-table" id="admin-breakdown-table"></table>
+              <div class="prices-stack">
+                <div class="price-row mine">
+                  <span class="price-label">MY PRICE</span>
+                  <span class="price-val" id="res-mine">—</span>
+                </div>
+                <div class="price-row hub">
+                  <span class="price-label">HUB PRICE</span>
+                  <span class="price-val" id="res-dealer">—</span>
+                </div>
+                <div class="price-row retail">
+                  <span class="price-label">RETAIL PRICE</span>
+                  <span class="price-val" id="res-retail">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel: Members -->
+      <div id="admin-members" class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title"># HUB MEMBERS</h2>
+          <button class="btn btn-primary" id="open-create-member-btn">+ Add Member</button>
+        </div>
+
+        <!-- Create member form (hidden by default) -->
+        <div class="card create-member-form hidden" id="create-member-form">
+          <h3 class="card-h3">Create Hub Member</h3>
+          <div class="form-row">
+            <div class="field-group">
+              <label>USERNAME</label>
+              <input id="new-member-username" type="text" placeholder="e.g. john_doe" />
+            </div>
+            <div class="field-group">
+              <label>PASSWORD (8+ CHARACTERS)</label>
+              <input id="new-member-password" type="password" placeholder="Minimum 8 characters" />
+            </div>
+          </div>
+          <div id="create-member-error" class="error-msg hidden"></div>
+          <div id="create-member-success" class="success-msg hidden"></div>
+          <div class="form-actions">
+            <button class="btn btn-ghost" id="cancel-create-member">Cancel</button>
+            <button class="btn btn-primary" id="create-member-btn">Create Member</button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div id="members-loading" class="table-loading">Loading members…</div>
+          <table id="members-table" class="data-table hidden">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="members-tbody"></tbody>
+          </table>
+          <div id="members-empty" class="table-empty hidden">No hub members yet. Create one above.</div>
+        </div>
+      </div>
+
+      <!-- Panel: All Calculations History -->
+      <div id="admin-history" class="panel">
+        <h2 class="panel-title"># ALL CALCULATIONS</h2>
+        <div class="card table-card">
+          <div id="history-loading" class="table-loading">Loading history…</div>
+          <table id="history-table" class="data-table hidden">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Date &amp; Time</th>
+                <th>Grams</th>
+                <th>Hours</th>
+                <th>My Price</th>
+                <th>Dealer</th>
+                <th>Retail</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+          <div id="history-empty" class="table-empty hidden">No calculations recorded yet.</div>
+        </div>
+      </div>
+
+      <!-- Panel: Pricing Rates -->
+      <div id="admin-pricing" class="panel">
+        <h2 class="panel-title"># PRICING RATES</h2>
+        <div class="card pricing-card">
+          <div id="pricing-loading" class="table-loading">Loading rates…</div>
+          <div id="pricing-form" class="hidden">
+            <p class="pricing-note">These rates are used for all new calculations. Changes take effect immediately. Existing calculations retain their original rates.</p>
+            <div class="pricing-grid">
+              <div class="field-group">
+                <label>ELECTRICITY (₹/HR)</label>
+                <input id="rate-electricity" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>MATERIAL (₹/GRAM)</label>
+                <input id="rate-material" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>DEPRECIATION (₹/HR)</label>
+                <input id="rate-depreciation" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>MAINTENANCE (₹/HR)</label>
+                <input id="rate-maintenance" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>RENT (₹/HR)</label>
+                <input id="rate-rent" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>LABOUR (₹/JOB)</label>
+                <input id="rate-labour" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>DEALER MULTIPLIER</label>
+                <input id="rate-dealer-mult" type="number" step="0.01" min="0" />
+              </div>
+              <div class="field-group">
+                <label>RETAIL MULTIPLIER</label>
+                <input id="rate-retail-mult" type="number" step="0.01" min="0" />
+              </div>
+            </div>
+            <div id="pricing-error" class="error-msg hidden"></div>
+            <div id="pricing-success" class="success-msg hidden"></div>
+            <div class="form-actions">
+              <button class="btn btn-ghost" id="pricing-reset-btn">Fill Default Rates</button>
+              <button class="btn btn-primary" id="pricing-save-btn">Save Rates</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel: Activity Logs -->
+      <div id="admin-activity" class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title"># ACTIVITY LOGS</h2>
+          <div class="toggle-group">
+            <button class="btn btn-sm btn-primary" id="activity-all-btn">All</button>
+            <button class="btn btn-sm btn-ghost" id="activity-flagged-btn">⚑ Flagged Only</button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card activity-filters">
+          <h3 class="card-h3"># FILTERS</h3>
+          <div class="filter-row">
+            <div class="field-group">
+              <label>ACTION TYPE</label>
+              <select id="filter-action" class="field-select">
+                <option value="">All Actions</option>
+                <option value="login_success">Login Success</option>
+                <option value="login_failed">Login Failed</option>
+                <option value="calculation_submitted">Calculation</option>
+                <option value="member_created">Member Created</option>
+                <option value="member_enabled">Member Enabled</option>
+                <option value="member_disabled">Member Disabled</option>
+                <option value="pricing_rates_updated">Rates Updated</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>SEARCH USER / DETAIL</label>
+              <input id="filter-search" type="text" placeholder="Search logs…" />
+            </div>
+            <button class="btn btn-sm btn-primary" id="filter-apply-btn">Apply</button>
+            <button class="btn btn-sm btn-ghost" id="filter-clear-btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div id="activity-loading" class="table-loading">Loading activity…</div>
+          <table id="activity-table" class="data-table hidden">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Detail</th>
+                <th>Flag</th>
+              </tr>
+            </thead>
+            <tbody id="activity-tbody"></tbody>
+          </table>
+          <div id="activity-empty" class="table-empty hidden">No activity logs yet.</div>
+        </div>
+      </div>
+
+      <!-- Panel: Account Settings -->
+      <div id="admin-settings" class="panel">
+        <h2 class="panel-title"># ACCOUNT SETTINGS<span class="blink">_</span></h2>
+
+        <!-- Change Username -->
+        <div class="card settings-card">
+          <h3 class="card-h3"># CHANGE USERNAME</h3>
+          <div class="field-group">
+            <label>NEW USERNAME (3+ CHARACTERS)</label>
+            <input id="settings-new-username" type="text" placeholder="Enter new username" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label>CURRENT PASSWORD (TO CONFIRM)</label>
+            <div class="input-wrapper">
+              <input id="settings-confirm-pw-username" type="password" placeholder="Enter current password" autocomplete="current-password" />
+              <button type="button" class="eye-btn" data-target="settings-confirm-pw-username" title="Show/hide">👁</button>
+            </div>
+          </div>
+          <div id="settings-username-error" class="error-msg hidden"></div>
+          <div id="settings-username-success" class="success-msg hidden"></div>
+          <button class="btn btn-primary" id="save-username-btn">Save Username</button>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card settings-card" style="margin-top:1.2rem;">
+          <h3 class="card-h3"># CHANGE PASSWORD</h3>
+          <div class="field-group">
+            <label>CURRENT PASSWORD</label>
+            <div class="input-wrapper">
+              <input id="settings-current-pw" type="password" placeholder="Enter current password" autocomplete="current-password" />
+              <button type="button" class="eye-btn" data-target="settings-current-pw" title="Show/hide">👁</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>NEW PASSWORD (8+ CHARACTERS)</label>
+            <div class="input-wrapper">
+              <input id="settings-new-pw" type="password" placeholder="Enter new password" autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-target="settings-new-pw" title="Show/hide">👁</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>CONFIRM NEW PASSWORD</label>
+            <div class="input-wrapper">
+              <input id="settings-confirm-pw" type="password" placeholder="Re-enter new password" autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-target="settings-confirm-pw" title="Show/hide">👁</button>
+            </div>
+          </div>
+          <div id="settings-password-error" class="error-msg hidden"></div>
+          <div id="settings-password-success" class="success-msg hidden"></div>
+          <button class="btn btn-primary" id="save-password-btn">Save Password</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       HUB MEMBER DASHBOARD
+  ═══════════════════════════════════════════════════════ -->
+  <div id="page-hub" class="page">
+
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <img src="assets/logo.png" alt="Tesseract Solutions" class="sidebar-logo-img" />
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-panel="hub-calculator">
+          <span class="nav-icon">⬡</span> Calculator
+        </button>
+        <button class="nav-item" data-panel="hub-history">
+          <span class="nav-icon">◷</span> My History
+        </button>
+        <button class="nav-item" data-panel="hub-profile">
+          <span class="nav-icon">◈</span> My Profile
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar hub">H</div>
+          <div>
+            <div id="hub-username-display" class="user-name">member</div>
+            <div class="user-role">Hub Member</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="hub-logout">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- Panel: Hub Calculator -->
+      <div id="hub-calculator" class="panel active">
+        <h2 class="panel-title"># PRICE CALCULATOR<span class="blink">_</span></h2>
+        <div class="calc-layout">
+          <div class="card calc-form-card">
+            <h3 class="card-h3"># THIS JOB</h3>
+            <div class="field-group">
+              <label>MATERIAL USED (GRAMS)</label>
+              <input id="hub-grams" type="number" placeholder="e.g. 100" min="0" step="0.1" />
+            </div>
+            <div class="field-group">
+              <label>HOURS OF PRINTING</label>
+              <input id="hub-hours" type="number" placeholder="e.g. 2" min="0" step="0.1" />
+            </div>
+            <div id="hub-calc-error" class="error-msg hidden"></div>
+            <button class="btn btn-primary btn-full" id="hub-calc-btn">CALCULATE</button>
+          </div>
+          <div class="card calc-result-card" id="hub-result-card">
+            <h3 class="card-h3"># YOUR PRICES</h3>
+            <div class="result-placeholder" id="hub-result-placeholder">
+              <div class="result-icon">⬡</div>
+              <p>Enter weight and duration, then calculate.</p>
+            </div>
+            <div id="hub-result-data" class="hidden">
+              <div class="prices-stack">
+                <div class="price-row hub">
+                  <span class="price-label">HUB PRICE</span>
+                  <span class="price-val" id="hub-res-dealer">—</span>
+                </div>
+                <div class="price-row retail">
+                  <span class="price-label">RETAIL PRICE</span>
+                  <span class="price-val" id="hub-res-retail">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel: Hub History -->
+      <div id="hub-history" class="panel">
+        <h2 class="panel-title"># MY CALCULATION HISTORY</h2>
+        <div class="card table-card">
+          <div id="hub-history-loading" class="table-loading">Loading history…</div>
+          <table id="hub-history-table" class="data-table hidden">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Grams</th>
+                <th>Hours</th>
+                <th>Dealer Price</th>
+                <th>Retail Price</th>
+              </tr>
+            </thead>
+            <tbody id="hub-history-tbody"></tbody>
+          </table>
+          <div id="hub-history-empty" class="table-empty hidden">You have no calculations yet.</div>
+        </div>
+      </div>
+
+      <!-- Panel: Profile -->
+      <div id="hub-profile" class="panel">
+        <h2 class="panel-title"># MY PROFILE</h2>
+        <div class="card profile-card">
+          <div id="profile-loading" class="table-loading">Loading profile…</div>
+          <div id="profile-data" class="hidden">
+            <div class="profile-row">
+              <span class="profile-label">Username</span>
+              <span id="profile-username" class="profile-value">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Role</span>
+              <span id="profile-role" class="profile-value">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Account Status</span>
+              <span id="profile-status" class="profile-value">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Member Since</span>
+              <span id="profile-created" class="profile-value">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+pymongo[srv]
+python-dotenv
+PyJWT
+pwdlib[argon2]
+certifi
