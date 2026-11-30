@@ -10,7 +10,7 @@
  */
 
 // ── Config ──────────────────────────────────────────────────────────────
-const API = "http://127.0.0.1:8000";   // change to deployed URL before going live
+const API = "https://tesseract-print-calculator.onrender.com";   // Render backend
 
 // ── Default rates (matches backend seed exactly) ────────────────────────
 const DEFAULTS = {
