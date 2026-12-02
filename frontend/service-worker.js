@@ -1,4 +1,4 @@
-const CACHE_NAME = "tesseract-pwa-v2";
+const CACHE_NAME = "tesseract-pwa-v3";
 
 const APP_FILES = [
   "./",
@@ -6,6 +6,10 @@ const APP_FILES = [
   "./styles.css",
   "./app.js",
   "./manifest.json",
+  "./assets/app-icon.png",
+  "./assets/apple-touch-icon.png",
+  "./assets/icon-192.png",
+  "./assets/icon-512-maskable.png",
   "./assets/logo.png",
   "./assets/logo_green.png"
 ];
