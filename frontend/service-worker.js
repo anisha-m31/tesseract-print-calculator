@@ -1,4 +1,4 @@
-const CACHE_NAME = "tesseract-pwa-v1";
+const CACHE_NAME = "tesseract-pwa-v2";
 
 const APP_FILES = [
   "./",
@@ -6,7 +6,8 @@ const APP_FILES = [
   "./styles.css",
   "./app.js",
   "./manifest.json",
-  "./assets/logo.png"
+  "./assets/logo.png",
+  "./assets/logo_green.png"
 ];
 
 // Cache only the app's static files.

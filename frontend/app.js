@@ -99,6 +99,74 @@ function showPanel(panelId, navButtons) {
 }
 
 
+// ── Pull-down mobile navigation helper ───────────────────────────────────
+function setupPullDownNav({ pageSelector, toggleId, navId, iconId, labelId, onOpen }) {
+  const navBtns   = document.querySelectorAll(`${pageSelector} .nav-item`);
+  const toggleBtn = document.getElementById(toggleId);
+  const navEl     = document.getElementById(navId);
+  const iconEl    = document.getElementById(iconId);
+  const labelEl   = document.getElementById(labelId);
+
+  const closeMenu = () => {
+    if (navEl) navEl.classList.remove("open");
+    if (toggleBtn) {
+      toggleBtn.classList.remove("open");
+      toggleBtn.setAttribute("aria-expanded", "false");
+    }
+  };
+
+  if (navEl && !navEl.dataset.wired) {
+    navEl.dataset.wired = "true";
+
+    navBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        showPanel(btn.dataset.panel, navBtns);
+        if (iconEl) iconEl.innerHTML = btn.querySelector(".nav-icon")?.innerHTML || "";
+        if (labelEl) labelEl.textContent = btn.querySelector(".nav-label")?.textContent.trim() || btn.textContent.trim();
+        closeMenu();
+        if (onOpen) onOpen(btn.dataset.panel);
+      });
+    });
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = navEl.classList.toggle("open");
+        toggleBtn.classList.toggle("open", isOpen);
+        toggleBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      const sidebar = navEl.closest(".sidebar");
+      if (sidebar && !sidebar.contains(e.target)) {
+        closeMenu();
+      }
+    });
+  }
+}
+
+function resetNavToDefault(pageSelector, defaultPanelId, toggleId, navId, iconId, labelId) {
+  const navBtns   = document.querySelectorAll(`${pageSelector} .nav-item`);
+  const toggleBtn = document.getElementById(toggleId);
+  const navEl     = document.getElementById(navId);
+  const iconEl    = document.getElementById(iconId);
+  const labelEl   = document.getElementById(labelId);
+
+  showPanel(defaultPanelId, navBtns);
+  const defaultBtn = document.querySelector(`${pageSelector} [data-panel="${defaultPanelId}"]`);
+  if (defaultBtn) {
+    if (iconEl) iconEl.innerHTML = defaultBtn.querySelector(".nav-icon")?.innerHTML || "";
+    if (labelEl) labelEl.textContent = defaultBtn.querySelector(".nav-label")?.textContent.trim() || "Calculator";
+  }
+  if (navEl) navEl.classList.remove("open");
+  if (toggleBtn) {
+    toggleBtn.classList.remove("open");
+    toggleBtn.setAttribute("aria-expanded", "false");
+  }
+}
+
+
 // ── UI helpers ───────────────────────────────────────────────────────────
 function showError(id, msg) {
   const el = document.getElementById(id);
@@ -186,37 +254,42 @@ function initLogin() {
 // ADMIN DASHBOARD
 // ══════════════════════════════════════════════════════════════════════════
 function initAdmin() {
-  const username = Auth.username();
+  const username = Auth.username() || "admin";
   document.getElementById("admin-username-display").textContent = username;
+  const avatarEl = document.getElementById("admin-avatar-letter");
+  if (avatarEl) avatarEl.textContent = username.charAt(0).toUpperCase();
 
-  // Wire sidebar nav
-  const navBtns = document.querySelectorAll("#page-admin .nav-item");
-  navBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      showPanel(btn.dataset.panel, navBtns);
-      // Lazy-load data for the opened panel
-      onAdminPanelOpen(btn.dataset.panel);
-    });
+  // Wire sidebar / mobile pull-down nav
+  setupPullDownNav({
+    pageSelector: "#page-admin",
+    toggleId: "admin-nav-toggle",
+    navId: "admin-sidebar-nav",
+    iconId: "admin-nav-toggle-icon",
+    labelId: "admin-nav-toggle-label",
+    onOpen: onAdminPanelOpen,
   });
 
-  // Wire logout
-  document.getElementById("admin-logout").addEventListener("click", logout);
+  // Wire logout (in Account Settings)
+  document.getElementById("admin-logout").onclick = logout;
 
-  // Wire calculator
-  initAdminCalc();
+  if (!document.getElementById("page-admin").dataset.wired) {
+    document.getElementById("page-admin").dataset.wired = "true";
 
-  // Wire member creation
-  initMemberCreation();
+    // Wire calculator
+    initAdminCalc();
 
-  // Wire pricing
-  initPricing();
+    // Wire member creation
+    initMemberCreation();
 
-  // Wire activity
-  initActivity();
+    // Wire pricing
+    initPricing();
 
-  // Wire account settings
-  initAdminSettings();
+    // Wire activity
+    initActivity();
 
+    // Wire account settings
+    initAdminSettings();
+  }
 }
 
 
@@ -620,23 +693,29 @@ function renderActivityTable(logs) {
 // HUB MEMBER DASHBOARD
 // ══════════════════════════════════════════════════════════════════════════
 function initHub() {
-  const username = Auth.username();
+  const username = Auth.username() || "member";
   document.getElementById("hub-username-display").textContent = username;
+  const avatarEl = document.getElementById("hub-avatar-letter");
+  if (avatarEl) avatarEl.textContent = username.charAt(0).toUpperCase();
 
-  // Wire sidebar nav
-  const navBtns = document.querySelectorAll("#page-hub .nav-item");
-  navBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      showPanel(btn.dataset.panel, navBtns);
-      onHubPanelOpen(btn.dataset.panel);
-    });
+  // Wire sidebar / mobile pull-down nav
+  setupPullDownNav({
+    pageSelector: "#page-hub",
+    toggleId: "hub-nav-toggle",
+    navId: "hub-sidebar-nav",
+    iconId: "hub-nav-toggle-icon",
+    labelId: "hub-nav-toggle-label",
+    onOpen: onHubPanelOpen,
   });
 
-  // Wire logout
-  document.getElementById("hub-logout").addEventListener("click", logout);
+  // Wire logout (in My Profile)
+  document.getElementById("hub-logout").onclick = logout;
 
-  // Wire calculator
-  initHubCalc();
+  if (!document.getElementById("page-hub").dataset.wired) {
+    document.getElementById("page-hub").dataset.wired = "true";
+    // Wire calculator
+    initHubCalc();
+  }
 }
 
 
@@ -748,6 +827,9 @@ async function loadProfile() {
 // ══════════════════════════════════════════════════════════════════════════
 function logout() {
   Auth.clear();
+  // Reset active dashboards back to calculator and close pull-down menus
+  resetNavToDefault("#page-admin", "admin-calculator", "admin-nav-toggle", "admin-sidebar-nav", "admin-nav-toggle-icon", "admin-nav-toggle-label");
+  resetNavToDefault("#page-hub", "hub-calculator", "hub-nav-toggle", "hub-sidebar-nav", "hub-nav-toggle-icon", "hub-nav-toggle-label");
   // Reset login form
   document.getElementById("login-username").value = "";
   document.getElementById("login-password").value = "";
