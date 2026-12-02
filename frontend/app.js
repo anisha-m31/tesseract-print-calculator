@@ -6,7 +6,7 @@
  * Rules:
  *  - No credentials in this file.
  *  - Backend enforces ALL permissions; frontend role-check is cosmetic only.
- *  - Token stored in sessionStorage (clears when tab closes).
+ *  - Token stored in localStorage (persists across app/browser restarts until logout).
  */
 
 // ── Config ──────────────────────────────────────────────────────────────
@@ -24,17 +24,25 @@ const DEFAULTS = {
   retail_multiplier:     1.3,
 };
 
-// ── Token/session management ─────────────────────────────────────────────
+// ── Token/session management (persisted in localStorage) ─────────────────
+const TOKEN_KEY    = "tesseract_token";
+const ROLE_KEY     = "tesseract_role";
+const USERNAME_KEY = "tesseract_username";
+
 const Auth = {
   save(token, role, username) {
-    sessionStorage.setItem("token",    token);
-    sessionStorage.setItem("role",     role);
-    sessionStorage.setItem("username", username);
+    localStorage.setItem(TOKEN_KEY,    token);
+    localStorage.setItem(ROLE_KEY,     role);
+    localStorage.setItem(USERNAME_KEY, username);
   },
-  token()     { return sessionStorage.getItem("token"); },
-  role()      { return sessionStorage.getItem("role"); },
-  username()  { return sessionStorage.getItem("username"); },
-  clear()     { sessionStorage.clear(); },
+  token()     { return localStorage.getItem(TOKEN_KEY); },
+  role()      { return localStorage.getItem(ROLE_KEY); },
+  username()  { return localStorage.getItem(USERNAME_KEY); },
+  clear() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ROLE_KEY);
+    localStorage.removeItem(USERNAME_KEY);
+  },
   isLoggedIn(){ return !!this.token(); },
 };
 
@@ -47,7 +55,12 @@ async function api(method, path, body = null) {
   if (body) opts.body = JSON.stringify(body);
   const res  = await fetch(`${API}${path}`, opts);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
+  if (!res.ok) {
+    if (res.status === 401 && path !== "/auth/login") {
+      logout(data.detail || "Your session has expired. Please log in again.");
+    }
+    throw new Error(data.detail || `Error ${res.status}`);
+  }
   return data;
 }
 
@@ -826,7 +839,7 @@ async function loadProfile() {
 // ══════════════════════════════════════════════════════════════════════════
 // LOGOUT
 // ══════════════════════════════════════════════════════════════════════════
-function logout() {
+function logout(noticeMsg = "") {
   Auth.clear();
   // Reset active dashboards back to calculator and close pull-down menus
   resetNavToDefault("#page-admin", "admin-calculator", "admin-nav-toggle", "admin-sidebar-nav", "admin-nav-toggle-icon", "admin-nav-toggle-label");
@@ -834,7 +847,11 @@ function logout() {
   // Reset login form
   document.getElementById("login-username").value = "";
   document.getElementById("login-password").value = "";
-  hideError("login-error");
+  if (typeof noticeMsg === "string" && noticeMsg) {
+    showError("login-error", noticeMsg);
+  } else {
+    hideError("login-error");
+  }
   showPage("page-login");
 }
 
@@ -950,7 +967,7 @@ function hideSuccess(id) {
 (function boot() {
   initLogin();
 
-  // If token exists in sessionStorage (page refresh within session)
+  // If token exists in localStorage (persisted across app closes / refreshes)
   if (Auth.isLoggedIn()) {
     if (Auth.role() === "admin") {
       initAdmin();
@@ -959,5 +976,16 @@ function hideSuccess(id) {
       initHub();
       showPage("page-hub");
     }
+
+    // Silently verify session is still valid/active in background
+    api("GET", "/auth/me").then((me) => {
+      if (me && me.is_active === false) {
+        logout("This account has been disabled. Contact the admin.");
+      }
+    }).catch((err) => {
+      if (err && /not found|disabled/i.test(err.message)) {
+        logout(err.message);
+      }
+    });
   }
 })();

@@ -24,7 +24,7 @@ load_dotenv()
 
 JWT_SECRET = os.getenv("JWT_SECRET", "")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+SESSION_EXPIRE_DAYS = int(os.getenv("SESSION_EXPIRE_DAYS", "365"))
 
 # HTTPBearer reads the "Authorization: Bearer <token>" header automatically
 bearer_scheme = HTTPBearer()
@@ -40,9 +40,9 @@ def create_access_token(user_id: str, username: str, role: str) -> str:
       - sub:      the user's MongoDB _id as a string (subject)
       - username: their login name
       - role:     "admin" or "hub_member"
-      - exp:      expiry timestamp (default 60 minutes from now)
+      - exp:      expiry timestamp (default 365 days from now so users stay logged in)
     """
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now(timezone.utc) + timedelta(days=SESSION_EXPIRE_DAYS)
     payload = {
         "sub": user_id,
         "username": username,
