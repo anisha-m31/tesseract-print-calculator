@@ -441,13 +441,21 @@ async function loadMembers() {
         <td><span class="${m.is_active ? 'status-active' : 'status-disabled'}">${m.is_active ? '● Active' : '● Disabled'}</span></td>
         <td>${fmt.date(m.created_at)}</td>
         <td>
-          <button class="btn btn-sm ${m.is_active ? 'btn-ghost' : 'btn-primary'}"
-                  onclick="toggleMember('${m.user_id}', ${m.is_active})">
-            ${m.is_active ? 'Disable' : 'Enable'}
+          <button type="button"
+                  class="btn btn-sm btn-logout delete-member-btn"
+                  data-user-id="${escHtml(m.user_id)}"
+                  data-username="${escHtml(m.username)}">
+            Delete Account
           </button>
         </td>
       </tr>
     `).join("");
+
+    tbody.querySelectorAll(".delete-member-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        deleteMember(btn.dataset.userId, btn.dataset.username, btn);
+      });
+    });
 
     table.classList.remove("hidden");
   } catch (err) {
@@ -456,13 +464,23 @@ async function loadMembers() {
 }
 
 
-// Global function called from inline onclick
-async function toggleMember(userId, currentlyActive) {
+async function deleteMember(userId, username, btn) {
+  if (!confirm(`Delete hub member "${username}"? This cannot be undone.`)) return;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
+  }
+
   try {
-    await api("PATCH", `/users/${userId}`, { is_active: !currentlyActive });
+    await api("DELETE", `/users/${userId}`);
     loadMembers();
   } catch (err) {
-    alert("Failed: " + err.message);
+    alert("Failed to delete member: " + err.message);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Delete Account";
+    }
   }
 }
 
