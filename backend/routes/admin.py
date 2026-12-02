@@ -9,10 +9,12 @@ Endpoints:
   GET /admin/stats             — counts summary for the dashboard
 """
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from auth import require_admin
-from database import get_db
+from database import RETENTION_DAYS, get_db
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -44,18 +46,19 @@ def _format_log(doc: dict, user_map: dict[str, str] | None = None) -> dict:
 
 @router.get("/activity")
 def get_activity(
-    limit: int = 100,
+    limit: int = 500,
     current_user: dict = Depends(require_admin),
     db=Depends(get_db),
 ):
     """
     Admin only.
-    Returns the most recent audit log entries across all users.
-    Default limit: 100 entries. Max: 500.
+    Returns the most recent audit log entries (last 14 days) across all users.
+    Default limit: 500 entries. Max: 500.
     """
     limit = min(limit, 500)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
     user_map = _get_username_map(db)
-    logs = db.audit_logs.find({}).sort("timestamp", -1).limit(limit)
+    logs = db.audit_logs.find({"timestamp": {"$gte": cutoff}}).sort("timestamp", -1).limit(limit)
     return {
         "activity": [_format_log(doc, user_map) for doc in logs]
     }
@@ -68,11 +71,11 @@ def get_flagged_activity(
 ):
     """
     Admin only.
-    Returns only flagged (suspicious) audit log entries for review.
-    No automatic penalty is applied — admin reviews and decides.
+    Returns only flagged audit log entries (last 14 days) for review.
     """
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
     user_map = _get_username_map(db)
-    logs = db.audit_logs.find({"flagged": True}).sort("timestamp", -1).limit(200)
+    logs = db.audit_logs.find({"flagged": True, "timestamp": {"$gte": cutoff}}).sort("timestamp", -1).limit(200)
     return {
         "flagged_activity": [_format_log(doc, user_map) for doc in logs]
     }

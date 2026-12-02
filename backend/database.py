@@ -9,7 +9,7 @@ Central place for:
 """
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote_plus, urlparse, urlunparse
 
 import certifi
@@ -103,6 +103,25 @@ DEFAULT_RATES = {
 }
 
 
+RETENTION_DAYS = 14
+RETENTION_SECONDS = RETENTION_DAYS * 24 * 60 * 60
+
+
+def _ensure_ttl_index(collection, field: str = "timestamp", expire_seconds: int = RETENTION_SECONDS) -> None:
+    """
+    Ensure a TTL index exists on `field` with `expireAfterSeconds`.
+    If a plain non-TTL index already exists on `field`, replace it safely.
+    """
+    info = collection.index_information()
+    index_name = f"{field}_1"
+    existing_idx = info.get(index_name)
+    if existing_idx:
+        if existing_idx.get("expireAfterSeconds") == expire_seconds:
+            return
+        collection.drop_index(index_name)
+    collection.create_index([(field, ASCENDING)], expireAfterSeconds=expire_seconds)
+
+
 # ── Collection & index setup ─────────────────────────────────────────
 def setup_collections(db) -> None:
     """
@@ -122,23 +141,28 @@ def setup_collections(db) -> None:
     db.pricing_rates.create_index([("is_active", ASCENDING)])
     db.pricing_rates.create_index([("updated_at", ASCENDING)])
 
-    # ── calculations ─────────────────────────────────────────────────
+    # ── calculations (keep only last 14 days) ────────────────────────
     # Queried by user and by time; admin queries all users
     db.calculations.create_index([("user_id", ASCENDING)])
-    db.calculations.create_index([("timestamp", ASCENDING)])
+    _ensure_ttl_index(db.calculations, "timestamp", RETENTION_SECONDS)
     db.calculations.create_index([
         ("user_id", ASCENDING),
         ("timestamp", ASCENDING),
     ])
 
-    # ── audit_logs ───────────────────────────────────────────────────
+    # ── audit_logs (keep only last 14 days) ──────────────────────────
     # Queried by user, action type, and time
     db.audit_logs.create_index([("user_id", ASCENDING)])
     db.audit_logs.create_index([("action", ASCENDING)])
-    db.audit_logs.create_index([("timestamp", ASCENDING)])
+    _ensure_ttl_index(db.audit_logs, "timestamp", RETENTION_SECONDS)
     db.audit_logs.create_index([("flagged", ASCENDING)])
 
-    print("✅ Database indexes created/verified.")
+    # Immediately purge any entries older than 14 days on startup
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
+    db.calculations.delete_many({"timestamp": {"$lt": cutoff}})
+    db.audit_logs.delete_many({"timestamp": {"$lt": cutoff}})
+
+    print("✅ Database indexes created/verified (14-day TTL enforced).")
 
 
 # ── Seed data ────────────────────────────────────────────────────────

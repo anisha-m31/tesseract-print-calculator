@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_current_user
 from calculator import calculate_prices
-from database import get_db
+from database import RETENTION_DAYS, get_db
 
 router = APIRouter(prefix="/calculations", tags=["Calculations"])
 
@@ -205,9 +205,10 @@ def list_calculations(
     """
     role    = current_user["role"]
     user_id = current_user["sub"]
+    cutoff  = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
 
-    query = {} if role == "admin" else {"user_id": user_id}
-    docs  = db.calculations.find(query).sort("timestamp", -1).limit(200)
+    query = {"timestamp": {"$gte": cutoff}} if role == "admin" else {"user_id": user_id, "timestamp": {"$gte": cutoff}}
+    docs  = db.calculations.find(query).sort("timestamp", -1).limit(500)
 
     return {
         "calculations": [_format_calc(d, role) for d in docs]

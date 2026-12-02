@@ -166,7 +166,8 @@ body::before {
 .field-group input,
 input[type="number"],
 input[type="text"],
-input[type="password"] {
+input[type="password"],
+input[type="date"] {
   display: block;
   width: 100%;
   padding: 0.65rem 0.8rem;
@@ -178,6 +179,7 @@ input[type="password"] {
   font-size: 0.95rem;
   outline: none;
   transition: border-color 0.15s;
+  color-scheme: dark;
 }
 
 input:focus { border-color: var(--accent); }

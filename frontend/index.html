@@ -195,6 +195,26 @@
       <!-- Panel: All Calculations History -->
       <div id="admin-history" class="panel">
         <h2 class="panel-title"># ALL CALCULATIONS</h2>
+
+        <!-- Filters -->
+        <div class="card activity-filters">
+          <h3 class="card-h3"># FILTERS</h3>
+          <div class="filter-row">
+            <div class="field-group">
+              <label>MEMBER</label>
+              <select id="history-filter-member" class="field-select">
+                <option value="">All Members</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>DATE</label>
+              <input id="history-filter-date" type="date" />
+            </div>
+            <button class="btn btn-sm btn-primary" id="history-filter-apply-btn">Apply</button>
+            <button class="btn btn-sm btn-ghost" id="history-filter-clear-btn">Clear</button>
+          </div>
+        </div>
+
         <div class="card table-card">
           <div id="history-loading" class="table-loading">Loading history…</div>
           <table id="history-table" class="data-table hidden">
@@ -221,7 +241,6 @@
         <div class="card pricing-card">
           <div id="pricing-loading" class="table-loading">Loading rates…</div>
           <div id="pricing-form" class="hidden">
-            <p class="pricing-note">These rates are used for all new calculations. Changes take effect immediately. Existing calculations retain their original rates.</p>
             <div class="pricing-grid">
               <div class="field-group">
                 <label>ELECTRICITY (₹/HR)</label>
@@ -268,13 +287,7 @@
 
       <!-- Panel: Activity Logs -->
       <div id="admin-activity" class="panel">
-        <div class="panel-header">
-          <h2 class="panel-title"># ACTIVITY LOGS</h2>
-          <div class="toggle-group">
-            <button class="btn btn-sm btn-primary" id="activity-all-btn">All</button>
-            <button class="btn btn-sm btn-ghost" id="activity-flagged-btn">⚑ Flagged Only</button>
-          </div>
-        </div>
+        <h2 class="panel-title"># ACTIVITY LOGS</h2>
 
         <!-- Filters -->
         <div class="card activity-filters">
@@ -312,7 +325,6 @@
                 <th>User</th>
                 <th>Action</th>
                 <th>Detail</th>
-                <th>Flag</th>
               </tr>
             </thead>
             <tbody id="activity-tbody"></tbody>

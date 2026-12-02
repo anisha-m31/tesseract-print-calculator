@@ -294,6 +294,9 @@ function initAdmin() {
     // Wire member creation
     initMemberCreation();
 
+    // Wire all-history filters
+    initAdminHistory();
+
     // Wire pricing
     initPricing();
 
@@ -486,10 +489,62 @@ async function deleteMember(userId, username, btn) {
 
 
 // ── Admin History ────────────────────────────────────────────────────────
+let _allAdminHistory = [];
+
+
+function initAdminHistory() {
+  document.getElementById("history-filter-apply-btn").addEventListener("click", () => {
+    applyAdminHistoryFilters();
+  });
+
+  document.getElementById("history-filter-clear-btn").addEventListener("click", () => {
+    document.getElementById("history-filter-member").value = "";
+    document.getElementById("history-filter-date").value = "";
+    renderAdminHistoryTable(_allAdminHistory);
+  });
+
+  document.getElementById("history-filter-member").addEventListener("change", () => {
+    applyAdminHistoryFilters();
+  });
+
+  document.getElementById("history-filter-date").addEventListener("change", () => {
+    applyAdminHistoryFilters();
+  });
+}
+
+
+function _toLocalYMD(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+
+function applyAdminHistoryFilters() {
+  const memberFilter = document.getElementById("history-filter-member").value;
+  const dateFilter   = document.getElementById("history-filter-date").value;
+
+  let filtered = _allAdminHistory;
+
+  if (memberFilter) {
+    filtered = filtered.filter(c => (c.username || c.user_id || "") === memberFilter);
+  }
+
+  if (dateFilter) {
+    filtered = filtered.filter(c => _toLocalYMD(c.timestamp) === dateFilter);
+  }
+
+  renderAdminHistoryTable(filtered);
+}
+
+
 async function loadAdminHistory() {
   const loading = document.getElementById("history-loading");
   const table   = document.getElementById("history-table");
-  const tbody   = document.getElementById("history-tbody");
   const empty   = document.getElementById("history-empty");
 
   loading.classList.remove("hidden");
@@ -498,31 +553,58 @@ async function loadAdminHistory() {
 
   try {
     const data = await api("GET", "/calculations/");
-    const calcs = data.calculations || [];
+    _allAdminHistory = data.calculations || [];
 
     loading.classList.add("hidden");
 
-    if (calcs.length === 0) {
-      empty.classList.remove("hidden");
-      return;
-    }
+    // Populate Member dropdown with unique usernames from loaded history
+    const memberSelect = document.getElementById("history-filter-member");
+    const uniqueMembers = [...new Set(
+      _allAdminHistory
+        .map(c => c.username || c.user_id)
+        .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b));
 
-    tbody.innerHTML = calcs.map(c => `
-      <tr>
-        <td>${escHtml(c.username || c.user_id || "—")}</td>
-        <td>${fmt.date(c.timestamp)}</td>
-        <td>${c.weight_grams}</td>
-        <td>${c.print_hours}</td>
-        <td>${fmt.currency(c.mine_price)}</td>
-        <td>${fmt.currency(c.dealer_price)}</td>
-        <td>${fmt.currency(c.retail_price)}</td>
-      </tr>
-    `).join("");
+    memberSelect.innerHTML = `<option value="">All Members</option>` +
+      uniqueMembers.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join("");
+    document.getElementById("history-filter-date").value = "";
 
-    table.classList.remove("hidden");
+    renderAdminHistoryTable(_allAdminHistory);
   } catch (err) {
     loading.textContent = "Failed to load history: " + err.message;
   }
+}
+
+
+function renderAdminHistoryTable(calcs) {
+  const table = document.getElementById("history-table");
+  const tbody = document.getElementById("history-tbody");
+  const empty = document.getElementById("history-empty");
+
+  if (calcs.length === 0) {
+    table.classList.add("hidden");
+    empty.textContent = _allAdminHistory.length > 0
+      ? "No calculations match the selected filters."
+      : "No calculations recorded yet.";
+    empty.classList.remove("hidden");
+    return;
+  }
+
+  empty.classList.add("hidden");
+
+  tbody.innerHTML = calcs.map(c => `
+    <tr>
+      <td>${escHtml(c.username || c.user_id || "—")}</td>
+      <td>${fmt.date(c.timestamp)}</td>
+      <td>${c.weight_grams}</td>
+      <td>${c.print_hours}</td>
+      <td>${fmt.currency(c.mine_price)}</td>
+      <td>${fmt.currency(c.dealer_price)}</td>
+      <td>${fmt.currency(c.retail_price)}</td>
+    </tr>
+  `).join("");
+
+  table.classList.remove("hidden");
 }
 
 
@@ -607,24 +689,9 @@ async function savePricing() {
 // ── Activity Logs ────────────────────────────────────────────────────────
 // Store all loaded activity logs for client-side filtering
 let _allActivityLogs = [];
-let _activityMode = "all";
 
 
 function initActivity() {
-  document.getElementById("activity-all-btn").addEventListener("click", () => {
-    document.getElementById("activity-all-btn").className     = "btn btn-sm btn-primary";
-    document.getElementById("activity-flagged-btn").className  = "btn btn-sm btn-ghost";
-    _activityMode = "all";
-    loadActivity("all");
-  });
-
-  document.getElementById("activity-flagged-btn").addEventListener("click", () => {
-    document.getElementById("activity-flagged-btn").className  = "btn btn-sm btn-primary";
-    document.getElementById("activity-all-btn").className      = "btn btn-sm btn-ghost";
-    _activityMode = "flagged";
-    loadActivity("flagged");
-  });
-
   // Filter buttons
   document.getElementById("filter-apply-btn").addEventListener("click", () => {
     applyActivityFilters();
@@ -667,7 +734,7 @@ function applyActivityFilters() {
 }
 
 
-async function loadActivity(mode = "all") {
+async function loadActivity() {
   const loading = document.getElementById("activity-loading");
   const table   = document.getElementById("activity-table");
   const empty   = document.getElementById("activity-empty");
@@ -677,13 +744,11 @@ async function loadActivity(mode = "all") {
   empty.classList.add("hidden");
 
   try {
-    const path = mode === "flagged" ? "/admin/activity/flagged" : "/admin/activity";
-    const data = await api("GET", path);
-    _allActivityLogs = data.activity || data.flagged_activity || [];
+    const data = await api("GET", "/admin/activity");
+    _allActivityLogs = data.activity || [];
 
     loading.classList.add("hidden");
 
-    // Clear filters when switching mode
     document.getElementById("filter-action").value = "";
     document.getElementById("filter-search").value = "";
 
@@ -713,7 +778,6 @@ function renderActivityTable(logs) {
       <td>${escHtml(l.username || l.user_id || "—")}</td>
       <td>${escHtml(l.action || "—")}</td>
       <td>${escHtml((l.detail || "—").substring(0, 80))}</td>
-      <td>${l.flagged ? '<span class="flag-yes">⚑</span>' : '—'}</td>
     </tr>
   `).join("");
 
