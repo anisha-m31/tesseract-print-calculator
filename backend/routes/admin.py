@@ -17,10 +17,21 @@ from database import get_db
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
 
-def _format_log(doc: dict) -> dict:
+def _get_username_map(db) -> dict[str, str]:
+    """Build a lookup map of user_id string -> username."""
+    return {
+        str(u["_id"]): u["username"]
+        for u in db.users.find({}, {"_id": 1, "username": 1})
+    }
+
+
+def _format_log(doc: dict, user_map: dict[str, str] | None = None) -> dict:
+    uid = doc.get("user_id")
+    username = (user_map or {}).get(uid) or doc.get("username") or uid
     return {
         "log_id":       str(doc["_id"]),
-        "user_id":      doc.get("user_id"),
+        "user_id":      uid,
+        "username":     username,
         "action":       doc.get("action"),
         "detail":       doc.get("detail"),
         "performed_by": doc.get("performed_by"),
@@ -43,9 +54,10 @@ def get_activity(
     Default limit: 100 entries. Max: 500.
     """
     limit = min(limit, 500)
+    user_map = _get_username_map(db)
     logs = db.audit_logs.find({}).sort("timestamp", -1).limit(limit)
     return {
-        "activity": [_format_log(doc) for doc in logs]
+        "activity": [_format_log(doc, user_map) for doc in logs]
     }
 
 
@@ -59,9 +71,10 @@ def get_flagged_activity(
     Returns only flagged (suspicious) audit log entries for review.
     No automatic penalty is applied — admin reviews and decides.
     """
+    user_map = _get_username_map(db)
     logs = db.audit_logs.find({"flagged": True}).sort("timestamp", -1).limit(200)
     return {
-        "flagged_activity": [_format_log(doc) for doc in logs]
+        "flagged_activity": [_format_log(doc, user_map) for doc in logs]
     }
 
 

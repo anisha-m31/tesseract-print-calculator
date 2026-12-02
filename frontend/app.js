@@ -624,6 +624,7 @@ function applyActivityFilters() {
 
   if (searchText) {
     filtered = filtered.filter(l =>
+      (l.username  || "").toLowerCase().includes(searchText) ||
       (l.user_id   || "").toLowerCase().includes(searchText) ||
       (l.action    || "").toLowerCase().includes(searchText) ||
       (l.detail    || "").toLowerCase().includes(searchText) ||
@@ -678,7 +679,7 @@ function renderActivityTable(logs) {
   tbody.innerHTML = logs.map(l => `
     <tr>
       <td>${fmt.date(l.timestamp)}</td>
-      <td>${escHtml(l.user_id || "—")}</td>
+      <td>${escHtml(l.username || l.user_id || "—")}</td>
       <td>${escHtml(l.action || "—")}</td>
       <td>${escHtml((l.detail || "—").substring(0, 80))}</td>
       <td>${l.flagged ? '<span class="flag-yes">⚑</span>' : '—'}</td>
