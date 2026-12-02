@@ -847,9 +847,10 @@ input:-webkit-autofill:active {
   .sidebar {
     position: relative;
     width: 100%;
+    background: transparent;
     border-right: none;
     border-bottom: none;
-    padding: 0.45rem 0.9rem;
+    padding: 0.55rem 0.9rem 0.35rem;
     z-index: 200;
   }
 
@@ -867,7 +868,7 @@ input:-webkit-autofill:active {
   }
 
   .sidebar-logo-img {
-    max-width: 138px;
+    max-width: 175px;
   }
 
   .nav-toggle-btn {
@@ -918,13 +919,14 @@ input:-webkit-autofill:active {
   .sidebar-nav {
     display: none;
     position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
+    top: calc(100% + 2px);
+    left: 0.8rem;
+    right: 0.8rem;
     background: var(--sidebar-bg);
-    border-bottom: 1px solid var(--line);
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65);
-    padding: 0.45rem 0.75rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.7);
+    padding: 0.45rem 0.6rem;
     flex-direction: column;
     gap: 2px;
     z-index: 210;

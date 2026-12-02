@@ -1,4 +1,4 @@
-const CACHE_NAME = "tesseract-pwa-v5";
+const CACHE_NAME = "tesseract-pwa-v6";
 
 const APP_FILES = [
   "./",
